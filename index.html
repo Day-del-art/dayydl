@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DAYYDL — Makes Your Day Better with Dayy.</title>
+<meta name="description" content="Download TikTok & Instagram videos fast, in HD, with no watermark." />
+
+<!-- ===== Canonical URL ===== -->
+<link rel="canonical" href="https://dayydl.zone.id/" />
+
+<!-- ===== Open Graph ===== -->
+<meta property="og:title" content="DAYYDL — Makes Your Day Better with Dayy." />
+<meta property="og:description" content="Download TikTok & Instagram videos fast, in HD, with no watermark." />
+<meta property="og:url" content="https://dayydl.zone.id/" />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="https://dayydl.zone.id/public/og-image.png" />
+<meta property="og:image:width" content="1731" />
+<meta property="og:image:height" content="909" />
+<meta property="og:image:type" content="image/png" />
+
+<!-- ===== Twitter Card ===== -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="DAYYDL — Makes Your Day Better with Dayy." />
+<meta name="twitter:description" content="Download TikTok & Instagram videos fast, in HD, with no watermark." />
+<meta name="twitter:image" content="https://dayydl.zone.id/public/og-image.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-day" data-theme-mode="auto">
+
+  <!-- ============ AMBIENT WORLD (fixed background) ============ -->
+  <div class="world" id="world" aria-hidden="true">
+
+    <!-- crossfading sky layers, one per time-of-day -->
+    <div class="sky sky--sunrise" data-sky="sunrise"></div>
+    <div class="sky sky--day" data-sky="day"></div>
+    <div class="sky sky--sunset" data-sky="sunset"></div>
+    <div class="sky sky--night" data-sky="night"></div>
+
+    <!-- stars + shooting stars live here, only visible at night -->
+    <div class="stars-layer" id="starsLayer"></div>
+    <div class="shooting-layer" id="shootingLayer"></div>
+
+    <!-- sun / moon travelling the arc -->
+    <div class="celestial" id="celestial">
+      <div class="sun" id="sunEl">
+        <span class="sun__core"></span>
+        <span class="sun__rays"></span>
+      </div>
+      <div class="moon" id="moonEl">
+        <span class="moon__crater c1"></span>
+        <span class="moon__crater c2"></span>
+        <span class="moon__crater c3"></span>
+      </div>
+    </div>
+
+    <!-- far parallax clouds -->
+    <div class="clouds-layer clouds-layer--far" id="cloudsFar"></div>
+    <div class="clouds-layer clouds-layer--near" id="cloudsNear"></div>
+
+    <!-- floating islands, mid parallax -->
+    <div class="islands-layer" id="islandsLayer">
+      <div class="island island--lg" style="--depth:0.35; --x:8%; --y:22%;">
+        <div class="island__body"></div>
+        <div class="island__grasscap"></div>
+        <div class="tree tree--sm" style="--sway:0.6s;"></div>
+      </div>
+      <div class="island island--md" style="--depth:0.5; --x:78%; --y:12%;">
+        <div class="island__body"></div>
+        <div class="island__grasscap"></div>
+        <div class="tree tree--sm" style="--sway:0.9s;"></div>
+        <div class="tree tree--xs" style="--sway:1.1s;"></div>
+      </div>
+      <div class="island island--sm" style="--depth:0.65; --x:88%; --y:48%;">
+        <div class="island__body"></div>
+        <div class="island__grasscap"></div>
+      </div>
+    </div>
+
+    <!-- fireflies, only visible at night, foreground -->
+    <div class="fireflies-layer" id="firefliesLayer"></div>
+
+    <!-- foreground ground with grass + trees -->
+    <div class="ground-layer" id="groundLayer">
+      <div class="tree tree--lg tree--left" style="--sway:1.4s;"></div>
+      <div class="tree tree--md tree--left2" style="--sway:1.1s;"></div>
+      <div class="tree tree--lg tree--right" style="--sway:1.3s;"></div>
+      <div class="tree tree--md tree--right2" style="--sway:0.95s;"></div>
+      <div class="grass-strip"></div>
+    </div>
+  </div>
+
+  <!-- ============ NAVBAR ============ -->
+  <header class="navbar">
+    <div class="navbar__inner">
+      <a class="brand" href="#top" aria-label="DAYYDL home">
+        <span class="brand__pixel-icon" aria-hidden="true"></span>
+        <span class="brand__word">DAYYDL</span>
+      </a>
+
+      <nav class="navlinks" id="navlinks">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#faq">FAQ</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+
+      <div class="navbar__actions">
+        <div class="theme-toggle" role="group" aria-label="Theme mode">
+          <button class="theme-toggle__btn" data-mode="auto" aria-pressed="true">
+            <span class="theme-toggle__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>Auto
+          </button>
+          <button class="theme-toggle__btn" data-mode="day" aria-pressed="false">
+            <span class="theme-toggle__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>Day
+          </button>
+          <button class="theme-toggle__btn" data-mode="night" aria-pressed="false">
+            <span class="theme-toggle__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>Night
+          </button>
+          <span class="theme-toggle__thumb" id="toggleThumb"></span>
+        </div>
+
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ MAIN ============ -->
+  <main id="top">
+
+    <!-- ---------- HERO ---------- -->
+    <section class="hero">
+      <div class="hero__badges">
+        <span class="chip chip--tiktok"><i class="chip__dot"></i>TikTok</span>
+        <span class="chip chip--instagram"><i class="chip__dot"></i>Instagram</span>
+      </div>
+
+      <h1 class="hero__title">
+        <span class="hero__title-word">DAYYDL</span>
+      </h1>
+
+      <p class="hero__slogan">Makes Your Day Better with Dayy.</p>
+
+      <div class="hero__subtitle">
+        <p class="hero__subtitle-main">Download TikTok &amp; Instagram Videos</p>
+        <p class="hero__subtitle-sub">Fast <span class="dot">•</span> HD Quality <span class="dot">•</span> No Watermark</p>
+      </div>
+
+      <!-- floating pixel platform holding the input -->
+      <div class="platform">
+        <div class="platform__glow"></div>
+        <form class="link-card" id="linkForm" autocomplete="off">
+          <div class="link-card__field">
+            <span class="link-card__platform-icon" id="platformIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+            <input
+              type="text"
+              id="linkInput"
+              class="link-card__input"
+              placeholder="Paste TikTok or Instagram link here..."
+              aria-label="Video link"
+            />
+          </div>
+          <button type="submit" class="btn btn--primary link-card__submit" id="submitBtn">
+            <span class="btn__label">Get Video</span>
+            <span class="btn__spinner" aria-hidden="true"></span>
+          </button>
+
+          <p class="link-card__alert" id="alertBox" role="alert" hidden></p>
+
+          <div class="result-card" id="resultCard" hidden>
+            <img class="result-card__thumb" id="resultThumb" alt="" hidden />
+            <div class="result-card__body">
+              <p class="result-card__title" id="resultTitle"></p>
+              <p class="result-card__meta" id="resultMeta"></p>
+              <div class="result-card__actions" id="resultActions"></div>
+            </div>
+          </div>
+        </form>
+        <div class="platform__base"></div>
+      </div>
+
+      <ul class="trust-row">
+        <li>No login required</li>
+        <li>No watermark</li>
+        <li>Free forever</li>
+      </ul>
+    </section>
+
+    <!-- ---------- FEATURES ---------- -->
+    <section class="features" id="features">
+      <h2 class="section-title">Everything you need, nothing you don't</h2>
+      <p class="section-lead">A downloader built to feel as smooth as the videos you save.</p>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-card__icon feature-card__icon--bolt" aria-hidden="true"></div>
+          <h3>Fast</h3>
+          <p>Links resolve in seconds — paste, fetch, done. No waiting rooms, no spinning wheels.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-card__icon feature-card__icon--gem" aria-hidden="true"></div>
+          <h3>HD Quality</h3>
+          <p>Original resolution, preserved. What you save is exactly what you saw.</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-card__icon feature-card__icon--shield" aria-hidden="true"></div>
+          <h3>No Watermark</h3>
+          <p>Clean video, every time. Nothing stamped on top of the content you love.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ---------- HOW IT WORKS ---------- -->
+    <section class="how" id="how">
+      <h2 class="section-title">Three steps, one download</h2>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="step__num">01</span>
+          <h3>Copy the link</h3>
+          <p>Grab the share link from TikTok or Instagram.</p>
+        </li>
+        <li class="step">
+          <span class="step__num">02</span>
+          <h3>Paste it above</h3>
+          <p>Drop it into the field on the floating platform.</p>
+        </li>
+        <li class="step">
+          <span class="step__num">03</span>
+          <h3>Download</h3>
+          <p>Tap Get Video and save it straight to your device.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ---------- FAQ ---------- -->
+    <section class="faq" id="faq">
+      <h2 class="section-title">Good to know</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Is DAYYDL free to use?</summary>
+          <p>Yes — every download is free, with no account or sign-up required.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Which platforms are supported?</summary>
+          <p>TikTok and Instagram today, with more platforms planned.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Will the video have a watermark?</summary>
+          <p>No — DAYYDL saves the clean version of the video whenever possible.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <span class="brand__pixel-icon brand__pixel-icon--sm" aria-hidden="true"></span>
+        <span>DAYYDL</span>
+      </div>
+      <p class="footer__tag">Makes Your Day Better with Dayy.</p>
+      <nav class="footer__links">
+        <a href="contact.html">Contact</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </nav>
+      <p class="footer__copy">© <span id="year"></span> DAYYDL. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script src="download.js"></script>
+</body>
+</html>

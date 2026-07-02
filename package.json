@@ -1,0 +1,17 @@
+{
+  "name": "dayydl",
+  "version": "1.0.0",
+  "description": "Static pixel-art landing page + TikTok/Instagram downloader frontend. Pure HTML/CSS/JS, with one optional PHP file for CORS fallback.",
+  "main": "download.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "btch-downloader": "^6.0.37",
+    "express": "^5.2.1"
+  }
+}

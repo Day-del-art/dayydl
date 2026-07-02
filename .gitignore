@@ -1,0 +1,7 @@
+node_modules/
+logs/
+*.log
+.env
+backup-*
+dayydl-backup-*.zip
+dayydl-backup-*.tar.gz
