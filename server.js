@@ -11,7 +11,9 @@ const fs      = require('fs');
 const http    = require('http');
 const https   = require('https');
 
-const { ttdl, igdl } = require('btch-downloader');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+const execFileAsync = promisify(execFile);
 const { setStaticHeaders, detectPlatform } = require('./utils/helpers');
 
 const PORT = process.env.PORT || 3000;
@@ -114,19 +116,178 @@ app.use(express.static(ROOT, {
 }));
 
 /* -----------------------------------------------------------------------
-   POST /api/resolve — proxy to btch-downloader
+   HTTP GET helper — follows redirects, returns { statusCode, body }.
+   ----------------------------------------------------------------------- */
+function httpGet(url, { timeout = 15000, headers = {}, _maxRedirects = 5 } = {}) {
+  return new Promise((resolve, reject) => {
+    const mod = url.startsWith('https') ? https : http;
+    const req = mod.get(url, { timeout, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', ...headers } }, (res) => {
+      // Follow redirects (3xx) with limit
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        if (_maxRedirects <= 0) return reject(new Error('Too many redirects'));
+        const redirectUrl = res.headers.location.startsWith('http')
+          ? res.headers.location
+          : new URL(res.headers.location, url).href;
+        return httpGet(redirectUrl, { timeout, headers, _maxRedirects: _maxRedirects - 1 }).then(resolve).catch(reject);
+      }
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve({ statusCode: res.statusCode, body: Buffer.concat(chunks).toString() }));
+    });
+    req.on('error', reject);
+    req.on('timeout', () => { req.destroy(); reject(new Error('Request timed out')); });
+  });
+}
+
+/* -----------------------------------------------------------------------
+   TikWM — TikTok downloader API (free, no auth required)
+   ----------------------------------------------------------------------- */
+async function resolveTikTokViaTikWM(videoUrl) {
+  console.log('[tikwm] Resolving:', videoUrl.substring(0, 80));
+  const apiUrl = `https://www.tikwm.com/api/?url=${encodeURIComponent(videoUrl)}&hd=1`;
+
+  const { statusCode, body } = await httpGet(apiUrl, {
+    timeout: 20000,
+    headers: { Referer: 'https://www.tikwm.com/', Origin: 'https://www.tikwm.com' },
+  });
+
+  console.log('[tikwm] HTTP', statusCode, '— body length:', body.length);
+
+  if (statusCode !== 200) {
+    throw new Error(`TikWM API returned HTTP ${statusCode}`);
+  }
+
+  const json = JSON.parse(body);
+  console.log('[tikwm] Response code:', json.code, 'msg:', json.msg);
+
+  if (json.code !== 0 || !json.data) {
+    throw new Error(json.msg || 'TikWM could not resolve this video.');
+  }
+
+  const d = json.data;
+  const media = [];
+
+  // HD video (no watermark)
+  if (d.hdplay) {
+    media.push({ url: d.hdplay.startsWith('http') ? d.hdplay : `https://www.tikwm.com${d.hdplay}`, label: 'HD Quality' });
+  }
+  // Standard video (no watermark)
+  if (d.play) {
+    media.push({ url: d.play.startsWith('http') ? d.play : `https://www.tikwm.com${d.play}`, label: 'No Watermark' });
+  }
+  // Watermarked version
+  if (d.wmplay) {
+    media.push({ url: d.wmplay.startsWith('http') ? d.wmplay : `https://www.tikwm.com${d.wmplay}`, label: 'With Watermark' });
+  }
+
+  if (media.length === 0) {
+    throw new Error('TikWM returned no downloadable video URLs.');
+  }
+
+  const audio = [];
+  if (d.music) {
+    audio.push({ url: d.music.startsWith('http') ? d.music : `https://www.tikwm.com${d.music}`, label: 'Audio (MP3)' });
+  }
+
+  return {
+    platform: 'tiktok',
+    title: d.title || null,
+    thumbnail: d.cover || d.origin_cover || null,
+    media,
+    audio,
+  };
+}
+
+/* -----------------------------------------------------------------------
+   yt-dlp — fallback downloader (supports TikTok + Instagram)
+   ----------------------------------------------------------------------- */
+async function resolveViaYtDlp(videoUrl, platform) {
+  console.log('[yt-dlp] Resolving:', videoUrl.substring(0, 80));
+
+  let stdout;
+  try {
+    const result = await execFileAsync('yt-dlp', [
+      '--dump-json',
+      '--no-download',
+      '--no-warnings',
+      '--no-playlist',
+      videoUrl,
+    ], { timeout: 45000, maxBuffer: 5 * 1024 * 1024 });
+    stdout = result.stdout;
+  } catch (err) {
+    if (err.code === 'ENOENT') {
+      throw new Error('yt-dlp is not installed on the server.');
+    }
+    throw err;
+  }
+
+  const info = JSON.parse(stdout);
+  console.log('[yt-dlp] Got info:', info.title?.substring(0, 60) || '(no title)');
+
+  const media = [];
+
+  // For Instagram: multiple formats (Reels may have multiple items)
+  if (platform === 'instagram' && Array.isArray(info.requested_formats) && info.requested_formats.length > 0) {
+    for (const fmt of info.requested_formats) {
+      if (fmt.url && fmt.vcodec !== 'none') {
+        media.push({ url: fmt.url, label: fmt.format_note || 'Download' });
+      }
+    }
+  }
+
+  // Single best video URL
+  if (media.length === 0 && info.url) {
+    media.push({ url: info.url, label: 'Download Video' });
+  }
+
+  // Try formats array as fallback
+  if (media.length === 0 && Array.isArray(info.formats)) {
+    const videoFormats = info.formats
+      .filter(f => f.url && f.vcodec && f.vcodec !== 'none')
+      .sort((a, b) => (b.height || 0) - (a.height || 0));
+    for (const fmt of videoFormats.slice(0, 3)) {
+      const label = fmt.height ? `${fmt.height}p` : (fmt.format_note || 'Video');
+      if (!media.find(m => m.url === fmt.url)) {
+        media.push({ url: fmt.url, label });
+      }
+    }
+  }
+
+  if (media.length === 0) {
+    throw new Error('yt-dlp could not extract a downloadable video URL.');
+  }
+
+  const audio = [];
+  if (info.url && info.acodec && info.acodec !== 'none' && info.vcodec === 'none') {
+    audio.push({ url: info.url, label: 'Audio (MP3)' });
+  }
+
+  return {
+    platform,
+    title: info.title || info.fulltitle || null,
+    thumbnail: info.thumbnail || null,
+    media,
+    audio,
+  };
+}
+
+/* -----------------------------------------------------------------------
+   POST /api/resolve — resolve TikTok / Instagram video URLs
+
+   Strategy:
+   1. TikTok → try TikWM API first, fall back to yt-dlp
+   2. Instagram → try yt-dlp first (public reels), fall back to error
    ----------------------------------------------------------------------- */
 app.post('/api/resolve', async (req, res) => {
   console.log('[api/resolve] 🔵 REQUEST RECEIVED:', req.method, req.path);
   console.log('[api/resolve]   Body:', JSON.stringify(req.body));
-  console.log('[api/resolve]   Content-Type:', req.headers['content-type']);
 
   try {
     const { url } = req.body;
 
     if (!url || typeof url !== 'string') {
       console.log('[api/resolve] ❌ Missing or invalid URL');
-      return res.status(400).json({ status: false, error: 'Missing or invalid URL.' });
+      return res.status(400).json({ status: false, error: 'Missing URL. Please paste a TikTok or Instagram link.' });
     }
 
     const trimmed = url.trim();
@@ -137,85 +298,53 @@ app.post('/api/resolve', async (req, res) => {
 
     if (!platform) {
       console.log('[api/resolve] ❌ Platform not detected');
-      return res.status(400).json({ status: false, error: "That doesn't look like a TikTok or Instagram link." });
+      return res.status(400).json({ status: false, error: "That doesn't look like a valid TikTok or Instagram link. Please check the URL and try again." });
     }
 
-    // Call the appropriate downloader
-    console.log('[api/resolve] Calling', platform, 'downloader...');
-    let result;
+    /* --- TikTok: TikWM → yt-dlp --- */
     if (platform === 'tiktok') {
-      result = await ttdl(trimmed);
-      console.log('[api/resolve] ttdl() returned:', typeof result, result ? Object.keys(result).join(', ') : 'null');
-    } else {
-      result = await igdl(trimmed);
-      console.log('[api/resolve] igdl() returned:', typeof result, result ? 'has result' : 'null');
-    }
-
-    if (!result || result.status === false) {
-      return res.status(502).json({
-        status: false,
-        error: result?.message || 'Could not resolve that link. Make sure the video is public and try again.',
-      });
-    }
-
-    // Format the response for the frontend
-    const response = { status: true, platform };
-
-    if (platform === 'tiktok') {
-      response.title = result.title || null;
-      response.thumbnail = result.thumbnail || null;
-
-      // Classify video URLs by quality
-      const videoUrls = Array.isArray(result.video) ? result.video : [];
-      const audioUrls = Array.isArray(result.audio) ? result.audio : [];
-
-      response.media = [];
-      response.audio = audioUrls.map((u) => ({ url: u, label: 'Audio (MP3)' }));
-
-      if (videoUrls.length === 0) {
-        return res.status(502).json({ status: false, error: 'No downloadable media found.' });
+      // Attempt 1: TikWM API (fast, free, no auth)
+      try {
+        const result = await resolveTikTokViaTikWM(trimmed);
+        console.log('[api/resolve] ✅ TikWM success —', result.media.length, 'media items');
+        return res.json(result);
+      } catch (tikwmErr) {
+        console.warn('[api/resolve] ⚠️ TikWM failed:', tikwmErr.message, '— trying yt-dlp fallback');
       }
 
-      videoUrls.forEach((u, i) => {
-        const lower = u.toLowerCase();
-        let label;
-        if (/hd|high/.test(lower)) label = 'HD Quality';
-        else if (/nowm|no_watermark/.test(lower)) label = 'No Watermark';
-        else if (/watermark|wm/.test(lower)) label = 'With Watermark';
-        else if (videoUrls.length === 1) label = 'Download Video';
-        else label = `Video ${i + 1}`;
-        response.media.push({ url: u, label });
-      });
-
-      // Determine duration from title_audio metadata if available
-      response.duration = null;
-      response.author = null;
-    } else {
-      // Instagram
-      const items = Array.isArray(result.result) ? result.result : [];
-
-      if (items.length === 0) {
-        return res.status(502).json({ status: false, error: 'No downloadable media found.' });
+      // Attempt 2: yt-dlp fallback
+      try {
+        const result = await resolveViaYtDlp(trimmed, 'tiktok');
+        console.log('[api/resolve] ✅ yt-dlp (tiktok) success —', result.media.length, 'media items');
+        return res.json(result);
+      } catch (ytdlpErr) {
+        console.error('[api/resolve] ❌ yt-dlp (tiktok) also failed:', ytdlpErr.message);
+        return res.status(502).json({
+          status: false,
+          error: 'Could not resolve this TikTok video. The video may be private, deleted, or region-restricted. Please try a different video.',
+        });
       }
-
-      response.thumbnail = items[0].thumbnail || null;
-      response.title = null;
-      response.author = null;
-      response.duration = null;
-      response.media = items.map((item, i) => ({
-        url: item.url,
-        thumbnail: item.thumbnail,
-        label: items.length > 1 ? `Media ${i + 1}` : 'Download',
-      }));
-      response.audio = [];
     }
 
-    return res.json(response);
+    /* --- Instagram: yt-dlp only (Instagram APIs are heavily locked down) --- */
+    if (platform === 'instagram') {
+      try {
+        const result = await resolveViaYtDlp(trimmed, 'instagram');
+        console.log('[api/resolve] ✅ yt-dlp (instagram) success —', result.media.length, 'media items');
+        return res.json(result);
+      } catch (ytdlpErr) {
+        console.error('[api/resolve] ❌ yt-dlp (instagram) failed:', ytdlpErr.message);
+        return res.status(502).json({
+          status: false,
+          error: 'Could not download this Instagram video. Instagram may require authentication or the post may be private/deleted. Please try a different video or check that the link is correct.',
+        });
+      }
+    }
   } catch (err) {
-    console.error('[api/resolve]', err);
+    console.error('[api/resolve] 💥 Unexpected error:', err);
     return res.status(502).json({
       status: false,
-      error: 'The download service encountered an error. Please try again.',
+      error: 'Something went wrong on our end. Please try again in a moment.',
     });
   }
 });

@@ -11,8 +11,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "btch-downloader": "^6.0.37",
     "express": "^5.2.1",
+    "riz-ttdl": "^1.1.1",
     "sharp": "^0.35.3"
   }
 }
