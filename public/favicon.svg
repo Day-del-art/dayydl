@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF7A45"/>
+      <stop offset="100%" stop-color="#F0551C"/>
+    </linearGradient>
+  </defs>
+  <!-- Brand pixel-icon shape: octagon with cut corners -->
+  <path d="M6.4 0 H25.6 L25.6 6.4 H32 V25.6 H25.6 V32 H6.4 V25.6 H0 V6.4 H6.4 Z" fill="url(#brand)"/>
+  <!-- Inner highlight for depth -->
+  <path d="M9.6 3.2 H22.4 L22.4 9.6 H28.8 V22.4 H22.4 V28.8 H9.6 V22.4 H3.2 V9.6 H9.6 Z" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="0.8"/>
+</svg>

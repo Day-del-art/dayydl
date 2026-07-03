@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Page Not Found — DAYYDL</title>
+<meta name="description" content="The page you were looking for doesn't exist." />
+<meta name="robots" content="noindex" />
+<!-- ===== Open Graph ===== -->
+<meta property="og:title" content="Page Not Found — DAYYDL" />
+<meta property="og:description" content="The page you were looking for doesn't exist." />
+<meta name="application-name" content="DAYYDL" />
+<meta property="og:site_name" content="DAYYDL" />
+<meta property="og:image" content="https://dayydl.zone.id/public/og-image.png" />
+<meta property="og:image:width" content="1731" />
+<meta property="og:image:height" content="909" />
+<meta property="og:image:type" content="image/png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Page Not Found — DAYYDL" />
+<meta name="twitter:description" content="The page you were looking for doesn't exist." />
+<meta name="twitter:image" content="https://dayydl.zone.id/public/og-image.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<meta name="theme-color" content="#FF7A45" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="theme-day" data-theme-mode="auto">
+
+  <div class="world" id="world" aria-hidden="true">
+    <div class="sky sky--sunrise" data-sky="sunrise"></div>
+    <div class="sky sky--day" data-sky="day"></div>
+    <div class="sky sky--sunset" data-sky="sunset"></div>
+    <div class="sky sky--night" data-sky="night"></div>
+    <div class="stars-layer" id="starsLayer"></div>
+    <div class="shooting-layer" id="shootingLayer"></div>
+    <div class="celestial" id="celestial">
+      <div class="sun" id="sunEl"><span class="sun__core"></span><span class="sun__rays"></span></div>
+      <div class="moon" id="moonEl"><span class="moon__crater c1"></span><span class="moon__crater c2"></span><span class="moon__crater c3"></span></div>
+    </div>
+    <div class="clouds-layer clouds-layer--far" id="cloudsFar"></div>
+    <div class="clouds-layer clouds-layer--near" id="cloudsNear"></div>
+    <div class="islands-layer" id="islandsLayer">
+      <div class="island island--md" style="--depth:0.4; --x:14%; --y:20%;">
+        <div class="island__body"></div><div class="island__grasscap"></div>
+        <div class="tree tree--sm" style="--sway:0.8s;"></div>
+      </div>
+    </div>
+    <div class="fireflies-layer" id="firefliesLayer"></div>
+    <div class="ground-layer" id="groundLayer">
+      <div class="tree tree--md tree--left" style="--sway:1.2s;"></div>
+      <div class="tree tree--lg tree--right" style="--sway:1.3s;"></div>
+      <div class="grass-strip"></div>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="navbar__inner">
+      <a class="brand" href="index.html" aria-label="DAYYDL home">
+        <span class="brand__pixel-icon" aria-hidden="true"></span>
+        <span class="brand__word">DAYYDL</span>
+      </a>
+      <nav class="navlinks" id="navlinks">
+        <a href="index.html#features">Features</a>
+        <a href="index.html#how">How it works</a>
+        <a href="index.html#faq">FAQ</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+      <div class="navbar__actions">
+        <div class="theme-toggle" role="group" aria-label="Theme mode">
+          <button class="theme-toggle__btn" data-mode="auto" aria-pressed="true">            <span class="theme-toggle__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg></span>Auto</button>
+          <button class="theme-toggle__btn" data-mode="day" aria-pressed="false"><span class="theme-toggle__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>Day</button>
+          <button class="theme-toggle__btn" data-mode="night" aria-pressed="false"><span class="theme-toggle__icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>Night</button>
+          <span class="theme-toggle__thumb" id="toggleThumb"></span>
+        </div>
+        <button class="menu-btn" id="menuBtn" aria-label="Toggle menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero" style="min-height: 70vh;">
+      <p class="error-code">404</p>
+      <h1 class="page-hero__title">This block doesn't exist</h1>
+      <p class="page-hero__lead">The page you're looking for wandered off the map. Let's get you back.</p>
+      <a href="index.html" class="btn btn--primary" style="margin-top: 24px;">Back to DAYYDL</a>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <div class="footer__brand"><span class="brand__pixel-icon brand__pixel-icon--sm" aria-hidden="true"></span><span>DAYYDL</span></div>
+      <p class="footer__tag">Makes Your Day Better with Dayy.</p>
+      <nav class="footer__links">
+        <a href="contact.html">Contact</a>
+        <a href="terms.html">Terms of Service</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </nav>
+      <p class="footer__copy">© <span id="year"></span> DAYYDL. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

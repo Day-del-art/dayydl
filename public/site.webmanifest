@@ -1,0 +1,21 @@
+{
+  "name": "DAYYDL",
+  "short_name": "DAYYDL",
+  "description": "Free TikTok & Instagram video downloader — no watermark, no login required.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101226",
+  "theme_color": "#FF7A45",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -12,9 +12,10 @@ const http    = require('http');
 const https   = require('https');
 
 const { ttdl, igdl } = require('btch-downloader');
+const { setStaticHeaders, detectPlatform } = require('./utils/helpers');
 
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
+const ROOT = path.join(__dirname, 'public');
 
 const app = express();
 
@@ -29,30 +30,20 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '50kb' }));
 
 /* -----------------------------------------------------------------------
-   Static file server with clean URLs
-   ----------------------------------------------------------------------- */
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.css':  'text/css; charset=utf-8',
-  '.js':   'application/javascript; charset=utf-8',
-  '.xml':  'application/xml; charset=utf-8',
-  '.txt':  'text/plain; charset=utf-8',
-  '.svg':  'image/svg+xml',
-  '.png':  'image/png',
-  '.ico':  'image/x-icon',
-  '.json': 'application/json; charset=utf-8',
-};
-
-/* -----------------------------------------------------------------------
    Custom clean-URL handler for HTML files
    ----------------------------------------------------------------------- */
 function cleanUrlHandler(req, res, next) {
   let urlPath = req.path.replace(/\/+$/, '') || '/';
 
-  // Root → index.html
-  if (urlPath === '/') {
-    return sendFile('index.html', res);
-  }
+    // Root → index.html
+    if (urlPath === '/') {
+      return sendFile('index.html', res);
+    }
+
+    // Skip URLs that start with /utils (our internal helpers)
+    if (urlPath.startsWith('/utils/')) {
+      return next();
+    }
 
   // Skip URLs that already have an extension
   const ext = path.extname(urlPath);
@@ -69,7 +60,8 @@ function cleanUrlHandler(req, res, next) {
   const htmlPath = urlPath.slice(1) + '.html';
   const fullPath = path.join(ROOT, htmlPath);
 
-  if (!fullPath.startsWith(ROOT)) {
+  // Ensure the path is within the public root to prevent directory traversal
+  if (!fullPath.startsWith(ROOT + path.sep)) { // Added path.sep for stricter check
     return next();
   }
 
@@ -82,71 +74,81 @@ function cleanUrlHandler(req, res, next) {
 function sendFile(relativePath, res) {
   const filePath = path.join(ROOT, relativePath);
 
-  if (!filePath.startsWith(ROOT)) {
+  // Ensure the file path is within the public root to prevent directory traversal
+  if (!filePath.startsWith(ROOT + path.sep)) { // Added path.sep for stricter check
     return res.status(403).send('Forbidden');
   }
 
-  const ext = path.extname(filePath);
   res.sendFile(filePath, {
-    headers: {
-      'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400',
-      'X-Content-Type-Options': 'nosniff',
-    },
+    headers: setStaticHeaders(res, filePath),
   });
+
+  // Note: setStaticHeaders already sets necessary headers including Content-Type and Cache-Control
+  // The `headers` option in res.sendFile is for initial headers before the file is streamed.
+  // To ensure headers are set correctly for streaming, we rely on setStaticHeaders setting them directly on the response object. (line 90)
 }
 
 app.use(cleanUrlHandler);
 
 /* -----------------------------------------------------------------------
-   Static files (CSS, JS, images, etc.)
+   Serve project-level /utils for frontend scripts
+   (helpers.js and icons.js are at the project root, not inside public/)
    ----------------------------------------------------------------------- */
-app.use(express.static(ROOT, {
-  setHeaders: (res, filePath) => {
-    const ext = path.extname(filePath);
-    res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
-    res.setHeader('Cache-Control', ext === '.html' ? 'no-cache' : 'public, max-age=86400');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-  },
+app.use('/utils', express.static(path.join(__dirname, 'utils'), {
+  setHeaders: setStaticHeaders,
 }));
 
 /* -----------------------------------------------------------------------
-   Serve public assets (OG image, icons, etc.)
+   Serve /public/* for OG images and assets referenced by social media
+   (og-image.png, etc. — these live in ROOT but are referenced with /public/ prefix)
    ----------------------------------------------------------------------- */
-app.use('/public', express.static(path.join(ROOT, 'public'), {
-  setHeaders: (res) => {
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-  },
+app.use('/public', express.static(ROOT, {
+  setHeaders: setStaticHeaders,
+}));
+
+/* -----------------------------------------------------------------------
+   Static files (CSS, JS, images, etc.)
+   ----------------------------------------------------------------------- */
+app.use(express.static(ROOT, {
+  setHeaders: setStaticHeaders,
 }));
 
 /* -----------------------------------------------------------------------
    POST /api/resolve — proxy to btch-downloader
    ----------------------------------------------------------------------- */
 app.post('/api/resolve', async (req, res) => {
+  console.log('[api/resolve] 🔵 REQUEST RECEIVED:', req.method, req.path);
+  console.log('[api/resolve]   Body:', JSON.stringify(req.body));
+  console.log('[api/resolve]   Content-Type:', req.headers['content-type']);
+
   try {
     const { url } = req.body;
 
     if (!url || typeof url !== 'string') {
+      console.log('[api/resolve] ❌ Missing or invalid URL');
       return res.status(400).json({ status: false, error: 'Missing or invalid URL.' });
     }
 
     const trimmed = url.trim();
+    console.log('[api/resolve]   URL:', trimmed.substring(0, 80));
 
-    // Detect platform
-    let platform;
-    if (/tiktok\.com|vt\.tiktok|vm\.tiktok/i.test(trimmed)) platform = 'tiktok';
-    else if (/instagram\.com|instagr\.am/i.test(trimmed)) platform = 'instagram';
-    else {
+    const platform = detectPlatform(trimmed);
+    console.log('[api/resolve]   Platform detected:', platform);
+
+    if (!platform) {
+      console.log('[api/resolve] ❌ Platform not detected');
       return res.status(400).json({ status: false, error: "That doesn't look like a TikTok or Instagram link." });
     }
 
     // Call the appropriate downloader
+    console.log('[api/resolve] Calling', platform, 'downloader...');
     let result;
     if (platform === 'tiktok') {
       result = await ttdl(trimmed);
+      console.log('[api/resolve] ttdl() returned:', typeof result, result ? Object.keys(result).join(', ') : 'null');
     } else {
       result = await igdl(trimmed);
+      console.log('[api/resolve] igdl() returned:', typeof result, result ? 'has result' : 'null');
     }
 
     if (!result || result.status === false) {
@@ -310,6 +312,23 @@ app.use((req, res) => {
 /* -----------------------------------------------------------------------
    Start
    ----------------------------------------------------------------------- */
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`DAYYDL server listening on http://0.0.0.0:${PORT}`);
 });
+
+/* Graceful shutdown — close all connections on SIGTERM / SIGINT */
+function gracefulShutdown(signal) {
+  console.log(`\n[server] Received ${signal}, shutting down gracefully...`);
+  server.close(() => {
+    console.log('[server] All connections closed.');
+    process.exit(0);
+  });
+  // Force close after 8 seconds
+  setTimeout(() => {
+    console.error('[server] Forced shutdown after timeout.');
+    process.exit(1);
+  }, 8000);
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

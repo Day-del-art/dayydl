@@ -539,8 +539,8 @@ main{ position: relative; z-index: 2; pointer-events: none; }
 /* Sections sit above the fixed world visually, but have no background of
    their own — let clicks/hovers pass through their empty space so night-sky
    stars underneath stay interactive. Real controls opt back in below. */
-.hero, .features, .how, .faq, .footer{ pointer-events: none; }
-.link-card, .feature-card, .step, .faq-item, .btn, .theme-toggle, input, a, summary{
+.hero, .features, .how, .about, .faq, .footer{ pointer-events: none; }
+.link-card, .feature-card, .step, .faq-item, .about__item, .btn, .theme-toggle, input, a, summary{
   pointer-events: auto;
 }
 
@@ -739,7 +739,7 @@ body.theme-night .link-card__alert{
   transition: color var(--transition-theme);
 }
 
-.features, .how, .faq{
+.features, .how, .about, .faq{
   max-width: 1080px;
   margin: 0 auto;
   padding: 90px 24px;
@@ -839,6 +839,38 @@ body.theme-night .link-card__alert{
   padding-bottom: 16px;
   color: var(--ink-soft);
   font-size: 14px;
+  transition: color var(--transition-theme);
+}
+
+.about__grid{
+  margin-top: 48px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+.about__item{
+  --px: 10px;
+  background: var(--panel-bg-2);
+  border: 2px dashed var(--panel-border);
+  padding: 26px 22px;
+  transition: background var(--transition-theme), border-color var(--transition-theme);
+}
+.about__item-num{
+  font-family: var(--font-display);
+  font-size: 26px;
+  color: var(--accent);
+}
+.about__item-title{
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+  transition: color var(--transition-theme);
+}
+.about__item-desc{
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
   transition: color var(--transition-theme);
 }
 
@@ -1014,7 +1046,7 @@ body.theme-night .link-card__alert{
   .navlinks a{ padding: 10px 12px; }
   .menu-btn{ display: flex; }
   .theme-toggle__btn span.theme-toggle__label{ display: none; }
-  .feature-grid, .steps{ grid-template-columns: 1fr; }
+  .feature-grid, .steps, .about__grid{ grid-template-columns: 1fr; }
 }
 
 @media (max-width: 520px){

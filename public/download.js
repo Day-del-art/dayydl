@@ -7,30 +7,6 @@
 (() => {
   'use strict';
 
-  /* ------------------------------------------------------------------
-     SVG icons — monochrome, clean, inline
-  ------------------------------------------------------------------ */
-  const ICONS = {
-    tiktok: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>`,
-
-    instagram: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`,
-
-    link: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
-
-    download: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
-
-    auto: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
-
-    sun: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
-
-    moon: `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
-
-    // Music note for audio
-    music: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
-
-    // HD badge
-    hd: `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><line x1="12" y1="22" x2="12" y2="15.5"/><polyline points="22 8.5 12 15.5 2 8.5"/></svg>`,
-  };
 
   /* ------------------------------------------------------------------
      DOM
@@ -46,28 +22,37 @@
   const resultMeta = document.getElementById('resultMeta');
   const resultActions = document.getElementById('resultActions');
 
-  if (!form) return;
-
-  /* ------------------------------------------------------------------
-     Platform detection
-  ------------------------------------------------------------------ */
-  function detectPlatform(raw) {
-    const v = raw.trim().toLowerCase();
-    if (!v) return null;
-    if (/tiktok\.com|vt\.tiktok|vm\.tiktok/.test(v)) return 'tiktok';
-    if (/instagram\.com|instagr\.am/.test(v)) return 'instagram';
-    return null;
+  if (!form) {
+    console.error('[download] FORM NOT FOUND - id="linkForm" missing from HTML');
+    return;
   }
+  if (!input) {
+    console.error('[download] INPUT NOT FOUND - id="linkInput" missing from HTML');
+    return;
+  }
+  if (!submitBtn) {
+    console.error('[download] SUBMIT BTN NOT FOUND - id="submitBtn" missing from HTML');
+    return;
+  }
+  console.log('[download] DOM elements loaded OK');
+  console.log('[download] window.DAYYDL_UTILS:', typeof window.DAYYDL_UTILS);
+  console.log('[download] window.DAYYDL_ICONS:', typeof window.DAYYDL_ICONS);
+
+
 
   /* Update the platform icon as user types */
   input.addEventListener('input', () => {
-    const p = detectPlatform(input.value);
+    if (!window.DAYYDL_UTILS || !window.DAYYDL_ICONS) {
+      console.warn('[download] Input event: DAYYDL_UTILS or DAYYDL_ICONS missing');
+      return;
+    }
+    const p = window.DAYYDL_UTILS.detectPlatform(input.value);
     if (p === 'tiktok') {
-      platformIcon.innerHTML = ICONS.tiktok;
+      platformIcon.innerHTML = window.DAYYDL_ICONS.tiktok;
     } else if (p === 'instagram') {
-      platformIcon.innerHTML = ICONS.instagram;
+      platformIcon.innerHTML = window.DAYYDL_ICONS.instagram;
     } else {
-      platformIcon.innerHTML = ICONS.link;
+      platformIcon.innerHTML = window.DAYYDL_ICONS.link;
     }
   });
 
@@ -148,7 +133,7 @@
 
       // Prepend icon
       const iconSpan = document.createElement('span');
-      iconSpan.innerHTML = ICONS.download;
+      iconSpan.innerHTML = window.DAYYDL_ICONS.download;
       iconSpan.style.display = 'inline-flex';
       iconSpan.style.alignItems = 'center';
       a.prepend(iconSpan);
@@ -169,7 +154,7 @@
       a.className = 'btn btn--primary result-card__btn';
 
       const iconSpan = document.createElement('span');
-      iconSpan.innerHTML = ICONS.music;
+      iconSpan.innerHTML = window.DAYYDL_ICONS.music;
       iconSpan.style.display = 'inline-flex';
       iconSpan.style.alignItems = 'center';
       a.prepend(iconSpan);
@@ -188,46 +173,85 @@
      Submit
   ------------------------------------------------------------------ */
   form.addEventListener('submit', async (e) => {
+    console.log('[download] 🔵 SUBMIT EVENT FIRED');
     e.preventDefault();
-    if (submitBtn.classList.contains('is-loading')) return;
+    console.log('[download] preventDefault() called');
+
+    if (submitBtn.classList.contains('is-loading')) {
+      console.log('[download] Already loading — skipping');
+      return;
+    }
 
     const link = input.value.trim();
+    console.log('[download] Link value:', link ? `"${link.substring(0, 50)}..."` : '(empty)');
+
     clearAlert();
     resultCard.hidden = true;
 
     if (!link) {
+      console.log('[download] ❌ Empty link — showing alert');
       showAlert('Paste a TikTok or Instagram link first.');
       return;
     }
 
-    const platform = detectPlatform(link);
-    if (!platform) {
-      showAlert("That doesn't look like a TikTok or Instagram link yet.");
-      return;
-    }
-
-    setLoading(true);
     try {
+      console.log('[download] Calling window.DAYYDL_UTILS.detectPlatform()...');
+      console.log('[download]   DAYYDL_UTILS exists:', !!window.DAYYDL_UTILS);
+      const platform = window.DAYYDL_UTILS.detectPlatform(link);
+      console.log('[download] Platform detected:', platform);
+
+      if (!platform) {
+        console.log('[download] ❌ No platform detected — showing alert');
+        showAlert("That doesn't look like a TikTok or Instagram link yet.");
+        return;
+      }
+
+      console.log('[download] Setting loading state...');
+      setLoading(true);
+      console.log('[download] ⏳ Loading state ON');
+
+      // 30-second timeout to prevent stuck loading state
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => {
+        console.log('[download] ⏰ Request timed out — aborting');
+        controller.abort();
+      }, 30000);
+
+      console.log('[download] Sending POST to /api/resolve...');
       const res = await fetch('/api/resolve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url: link }),
+        signal: controller.signal,
       });
 
+      clearTimeout(timeoutId);
+      console.log('[download] ✅ Response received, status:', res.status);
+
       const data = await res.json();
+      console.log('[download] Response data:', JSON.stringify(data).substring(0, 200));
 
       if (!data.status) {
+        console.log('[download] ❌ API returned error:', data.error);
         showAlert(data.error || 'Could not resolve that link. Please try again.');
         return;
       }
 
+      console.log('[download] ✅ API success — rendering result');
       renderResult(data);
     } catch (err) {
-      showAlert('Something went wrong reaching the download service. Please try again.');
-      console.error('[download]', err);
+      console.error('[download] 💥 CATCH BLOCK REACHED:', err.name, err.message);
+      if (err.name === 'AbortError') {
+        showAlert('The request timed out. Please check the link and try again.');
+      } else {
+        showAlert('Something went wrong reaching the download service. Please try again.');
+      }
     } finally {
+      console.log('[download] Finally block — clearing loading state');
       setLoading(false);
+      console.log('[download] ⏳ Loading state OFF');
     }
+    console.log('[download] 🔵 SUBMIT HANDLER COMPLETE');
   });
 
 })();
