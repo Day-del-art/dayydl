@@ -12,7 +12,6 @@
   "license": "ISC",
   "dependencies": {
     "express": "^5.2.1",
-    "riz-ttdl": "^1.1.1",
     "sharp": "^0.35.3"
   }
 }
